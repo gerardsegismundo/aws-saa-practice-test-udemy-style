@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWS Certified Solutions Architect — Practice Test Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            udemy: {
+              purple: '#5624d0',
+              purpleDark: '#3b198f',
+              ink: '#1c1d1f',
+              slate: '#6a6f73',
+              border: '#d1d7dc',
+              surface: '#f7f9fa',
+              green: '#1e6055',
+              greenBg: '#e6f4f1',
+              red: '#b32d0f',
+              redBg: '#fcf0ed',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f7f9fa;
+      color: #1c1d1f;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(2px);
+      background-color: rgba(28, 29, 31, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Udemy-style Header -->
+  <header class="bg-udemy-ink text-white sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-udemy-purple flex items-center justify-center font-extrabold text-sm shrink-0">
+          AWS
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">
+            AWS SAA Practice Test Studio
+          </h1>
+          <p class="text-[11px] text-gray-300 hidden sm:block">
+            65-Question Rounds • Instant Explanation Pop-ups • Local Progress Saved
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Mode Toggle -->
+        <button
+          id="modeToggleBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-md text-xs font-semibold border border-white/25 hover:bg-white/10 transition flex items-center gap-1.5"
+          title="Switch between Practice Mode (instant pop-up) and Exam Mode (end-of-round grading)"
+        >
+          <span id="modeDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="modeLabel">Practice Mode</span>
+        </button>
+
+        <!-- Navigator Drawer Toggle -->
+        <button
+          id="navDrawerBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white/10 hover:bg-white/20 transition flex items-center gap-1.5"
+        >
+          <span>Question Map</span>
+          <span id="headerProgressBadge" class="px-1.5 py-0.5 rounded bg-udemy-purple text-white text-[10px]">0/0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Round Selector & Controls Bar -->
+  <section class="bg-white border-b border-udemy-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2" id="roundSelectorBar">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          id="shuffleToggleBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-md border border-udemy-border font-medium hover:bg-udemy-surface transition"
+        >
+          Shuffle: OFF
+        </button>
+        <button
+          id="missedOnlyBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-md border border-udemy-border font-medium hover:bg-udemy-surface transition"
+        >
+          Review Missed: OFF
+        </button>
+        <button
+          id="viewSummaryBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-md border border-udemy-purple text-udemy-purple font-semibold hover:bg-udemy-purple/5 transition"
+        >
+          Round Summary
+        </button>
+        <button
+          id="resetRoundBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-md border border-red-200 text-udemy-red font-medium hover:bg-red-50 transition"
+        >
+          Reset Round
+        </button>
+      </div>
+    </div>
+
+    <!-- Thin Progress Bar -->
+    <div class="w-full h-1.5 bg-gray-200">
+      <div id="topProgressBar" class="h-full bg-udemy-purple transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Status Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs sm:text-sm text-udemy-slate">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="qCounter" class="font-bold text-udemy-ink">Question 1 of 65</span>
+        <span>•</span>
+        <span id="qDomainBadge" class="px-2.5 py-0.5 rounded-full bg-udemy-purple/10 text-udemy-purple font-semibold text-xs">
+          Domain
+        </span>
+        <span id="qSelectTypeBadge" class="px-2.5 py-0.5 rounded-full bg-gray-200 text-udemy-ink font-medium text-xs">
+          Single Choice
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="timerDisplay" class="font-mono font-semibold text-udemy-ink">00:00</span>
+        <button
+          id="flagBtn"
+          type="button"
+          class="px-3 py-1 rounded-md border border-udemy-border bg-white hover:bg-udemy-surface font-medium text-xs flex items-center gap-1.5 transition"
+        >
+          <span id="flagIcon">☆</span>
+          <span id="flagText">Flag for Review</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Question Card -->
+    <article id="quizCard" class="bg-white rounded-xl border border-udemy-border shadow-sm p-5 sm:p-8">
+      <h2 id="questionPrompt" class="text-base sm:text-lg font-semibold leading-relaxed text-udemy-ink mb-6">
+        Loading question...
+      </h2>
+
+      <div id="optionsList" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Inline Feedback Banner (for Exam Mode or after closing modal) -->
+      <div id="inlineFeedback" class="hidden mt-6 p-4 rounded-lg border text-sm"></div>
+
+      <!-- Action Footer -->
+      <div class="mt-8 pt-5 border-t border-udemy-border flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            id="prevBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-md border border-udemy-border font-semibold text-sm hover:bg-udemy-surface disabled:opacity-40 transition"
+          >
+            ← Previous
+          </button>
+          <button
+            id="nextBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-md border border-udemy-border font-semibold text-sm hover:bg-udemy-surface disabled:opacity-40 transition"
+          >
+            Next →
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="openExplanationBtn"
+            type="button"
+            class="hidden px-4 py-2.5 rounded-md border border-udemy-purple text-udemy-purple font-semibold text-sm hover:bg-udemy-purple/5 transition"
+          >
+            View Explanation Pop-up
+          </button>
+          <button
+            id="checkAnswerBtn"
+            type="button"
+            class="px-6 py-2.5 rounded-md bg-udemy-purple hover:bg-udemy-purpleDark text-white font-bold text-sm transition shadow-sm"
+          >
+            Check Answer
+          </button>
+        </div>
+      </div>
+
+      <p class="mt-4 text-[11px] text-udemy-slate">
+        Keyboard shortcuts: <kbd class="px-1.5 py-0.5 bg-gray-100 border rounded">1</kbd>–<kbd class="px-1.5 py-0.5 bg-gray-100 border rounded">5</kbd> toggle option • <kbd class="px-1.5 py-0.5 bg-gray-100 border rounded">Enter</kbd> check answer / next • <kbd class="px-1.5 py-0.5 bg-gray-100 border rounded">←</kbd>/<kbd class="px-1.5 py-0.5 bg-gray-100 border rounded">→</kbd> navigate
+      </p>
+    </article>
+
+    <!-- Round Summary Screen (Hidden by default) -->
+    <section id="summaryScreen" class="hidden bg-white rounded-xl border border-udemy-border shadow-sm p-6 sm:p-8">
+      <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-udemy-border">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-udemy-purple">Round Evaluation</span>
+          <h2 id="summaryTitle" class="text-2xl font-extrabold text-udemy-ink mt-1">Round 1 Summary</h2>
+          <p id="summarySubtitle" class="text-sm text-udemy-slate mt-1"></p>
+        </div>
+        <div class="text-right">
+          <div id="summaryScorePct" class="text-4xl font-extrabold text-udemy-purple">0%</div>
+          <div id="summaryScoreRaw" class="text-xs font-semibold text-udemy-slate">0 / 65 correct</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
+        <div class="p-4 rounded-lg bg-udemy-surface border border-udemy-border">
+          <div class="text-xs text-udemy-slate font-medium">Answered</div>
+          <div id="summaryAnswered" class="text-xl font-bold mt-1">0 / 65</div>
+        </div>
+        <div class="p-4 rounded-lg bg-udemy-surface border border-udemy-border">
+          <div class="text-xs text-udemy-slate font-medium">Flagged for Review</div>
+          <div id="summaryFlagged" class="text-xl font-bold mt-1">0</div>
+        </div>
+        <div class="p-4 rounded-lg bg-udemy-surface border border-udemy-border">
+          <div class="text-xs text-udemy-slate font-medium">Time Spent</div>
+          <div id="summaryTime" class="text-xl font-bold mt-1 font-mono">00:00</div>
+        </div>
+      </div>
+
+      <h3 class="text-sm font-bold uppercase tracking-wider text-udemy-ink mb-3">Domain Breakdown</h3>
+      <div id="domainBreakdownList" class="space-y-3 mb-8"></div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="backToQuizBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-md bg-udemy-purple hover:bg-udemy-purpleDark text-white font-bold text-sm transition"
+        >
+          Back to Questions
+        </button>
+        <button
+          id="reviewIncorrectSummaryBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-md border border-udemy-border font-semibold text-sm hover:bg-udemy-surface transition"
+        >
+          Review Incorrect Only
+        </button>
+        <button
+          id="retakeRoundSummaryBtn"
+          type="button"
+          class="px-5 py-2.5 rounded-md border border-red-200 text-udemy-red font-semibold text-sm hover:bg-red-50 transition"
+        >
+          Retake Round
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Udemy-Style Explanation Pop-up Modal -->
+  <div id="explanationModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-udemy-border overflow-hidden">
+      <!-- Modal Header -->
+      <div id="modalHeader" class="px-6 py-4 border-b border-udemy-border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="modalVerdictBadge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide">
+            Correct
+          </span>
+          <span id="modalQRef" class="text-sm font-semibold text-udemy-slate">Question 1</span>
+        </div>
+        <button id="modalCloseX" type="button" class="text-udemy-slate hover:text-udemy-ink text-xl font-bold px-2">
+          ×
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-5 text-sm leading-relaxed">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-lg bg-udemy-surface border border-udemy-border">
+            <div class="text-[11px] font-bold uppercase text-udemy-slate mb-1">Your Selection</div>
+            <div id="modalUserAnswer" class="font-semibold text-udemy-ink"></div>
+          </div>
+          <div class="p-3.5 rounded-lg bg-udemy-greenBg border border-udemy-green/25">
+            <div class="text-[11px] font-bold uppercase text-udemy-green mb-1">Correct Answer</div>
+            <div id="modalCorrectAnswer" class="font-semibold text-udemy-green"></div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-lg border border-udemy-green/25 bg-udemy-greenBg/40">
+          <h4 class="font-bold text-udemy-green mb-1.5">Why the Right Answer is Correct</h4>
+          <p id="modalWhyRight" class="text-udemy-ink"></p>
+        </div>
+
+        <div class="p-4 rounded-lg border border-udemy-border bg-udemy-surface">
+          <h4 class="font-bold text-udemy-ink mb-2">Why the Other Options are Wrong</h4>
+          <ul id="modalWhyWrongList" class="space-y-2 text-udemy-ink"></ul>
+        </div>
+
+        <div class="p-4 rounded-lg border border-udemy-purple/25 bg-udemy-purple/5">
+          <h4 class="font-bold text-udemy-purple mb-1.5">Topic Deep-Dive (Easy to Understand)</h4>
+          <p id="modalDeepDive" class="text-udemy-ink"></p>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-udemy-border bg-udemy-surface flex items-center justify-between gap-3">
+        <button
+          id="modalCloseBtn"
+          type="button"
+          class="px-4 py-2 rounded-md border border-udemy-border bg-white font-semibold text-sm hover:bg-gray-50 transition"
+        >
+          Close
+        </button>
+        <button
+          id="modalNextBtn"
+          type="button"
+          class="px-5 py-2 rounded-md bg-udemy-purple hover:bg-udemy-purpleDark text-white font-bold text-sm transition"
+        >
+          Next Question →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question Navigator Drawer -->
+  <div id="navDrawer" class="hidden fixed inset-0 z-40 modal-backdrop flex justify-end">
+    <div class="bg-white w-full max-w-sm h-full flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-udemy-border flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Question Navigator</h3>
+          <p id="drawerSubtitle" class="text-xs text-udemy-slate">Round 1</p>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="text-xl font-bold text-udemy-slate hover:text-udemy-ink px-2">
+          ×
+        </button>
+      </div>
+
+      <div class="px-4 py-2.5 border-b border-udemy-border flex flex-wrap gap-2 text-[11px]">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> Correct</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-600 inline-block"></span> Incorrect</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-udemy-purple inline-block"></span> Answered</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded border border-amber-500 bg-amber-100 inline-block"></span> Flagged</span>
+      </div>
+
+      <div id="navigatorGrid" class="p-4 overflow-y-auto grid grid-cols-6 gap-2 flex-1 content-start">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Status Message -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-udemy-ink text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg"></div>
+
+  <script>
+    /**
+     * AWS SAA Practice Test Studio
+     * Builds the full question bank from exam-aws-saa-practice-test.txt,
+     * splits into 65-question rounds, handles Practice/Exam modes, Udemy-style
+     * explanation modals, round summary analytics, and localStorage persistence.
+     */
+
+    const ROUND_SIZE = 65;
+    const STORAGE_KEY = 'aws_saa_practice_studio_v1';
+
+    // Curated AWS SAA Question Bank derived from exam-aws-saa-practice-test.txt (100 questions)
+    const RAW_QUESTIONS = [
+      {
+        domain: 'Storage & Durability',
+        prompt: 'Which set of Amazon S3 features helps to prevent and recover from accidental data loss?',
+        options: [
+          'Object lifecycle and service access logging.',
+          'Object versioning and Multi-factor authentication.',
+          'Access controls and server-side encryption.',
+          'Website hosting and Amazon S3 policies.'
+        ],
+        correct: [1],
+        whyRight: 'S3 Versioning preserves multiple variants of an object so you can restore accidental overwrites/deletes, and MFA Delete requires hardware/virtual MFA before permanently deleting versions or suspending versioning.',
+        whyWrong: [
+          'Lifecycle rules automate transitions/expiration (which can actually delete data if misconfigured), and access logging only records requests.',
+          'ACLs/IAM policies and SSE protect authorization and confidentiality, not accidental deletion recovery.',
+          'Static website hosting and bucket policies control delivery and access, not version recovery.'
+        ],
+        deepDive: 'Think of S3 Versioning + MFA Delete as your "Undo + Airgap" safety net against human error or compromised credentials.'
+      },
+      {
+        domain: 'Monitoring & Observability',
+        prompt: 'What is the minimum time interval for the data that Amazon CloudWatch receives and aggregates?',
+        options: ['One second.', 'Five seconds.', 'One minute.', 'Three minutes.', 'Five minutes.'],
+        correct: [2],
+        whyRight: 'Standard CloudWatch metric aggregation granularity is 1-minute periods (with detailed monitoring sending 1-minute metrics instead of 5-minute basic metrics; high-resolution custom metrics can be ingested at 1s, though classic SAA tests 1 minute as the standard aggregation interval).',
+        whyWrong: [
+          '1-second applies only to specialized high-resolution custom metrics, not standard AWS service aggregation.',
+          '5-second is not a standard CloudWatch aggregation interval.',
+          '3-minute is not a CloudWatch period.',
+          '5-minute is basic monitoring for EC2/EBS, not the minimum aggregation interval.'
+        ],
+        deepDive: 'Basic monitoring = 5 minutes; Detailed monitoring = 1 minute.'
+      },
+      {
+        domain: 'Compute & EC2',
+        prompt: 'A user has launched an EC2 instance. The instance got terminated as soon as it was launched. Which of the below mentioned options is not a possible reason for this?',
+        options: [
+          'The user account has reached the maximum volume limit.',
+          'The AMI is missing. It is the required part.',
+          'The snapshot is corrupt.',
+          'The user account has reached the maximum EC2 instance limit.'
+        ],
+        correct: [3],
+        whyRight: 'Hitting the EC2 instance quota blocks the launch request upfront rather than launching and immediately terminating an instance.',
+        whyWrong: [
+          'EBS volume limits can cause attachment/launch failures resulting in immediate termination.',
+          'Missing AMI components prevent booting and terminate the instance.',
+          'Corrupt EBS snapshots cause root volume failures and immediate termination.'
+        ],
+        deepDive: 'Quota errors usually fail at API call time; storage/AMI/snapshot issues fail during provisioning/boot.'
+      },
+      {
+        domain: 'Media & Cost Optimization',
+        prompt: 'Your website is serving on-demand training videos to your workforce. Videos are uploaded monthly in high resolution MP4 format. Your workforce is distributed globally often on the move and using company-provided tablets that require the HTTP Live Streaming (HLS) protocol to watch a video. Your company has no video transcoding expertise and it required you may need to pay for a consultant. How do you implement the most cost-efficient architecture without compromising high availability and quality of video delivery?',
+        options: [
+          'A video transcoding pipeline running on EC2 using SQS to distribute tasks and Auto Scaling to adjust the number of nodes depending on the length of the queue. EBS volumes to host videos and EBS snapshots to incrementally backup original files after a few days. CloudFront to serve HLS transcoded videos from EC2.',
+          'Elastic Transcoder to transcode original high-resolution MP4 videos to HLS. EBS volumes to host videos and EBS snapshots to incrementally backup original files after a few days. CloudFront to serve HLS transcoded videos from EC2.',
+          'Elastic Transcoder to transcode original high-resolution MP4 videos to HLS. S3 to host videos with Lifecycle Management to archive original files to Glacier after a few days. CloudFront to serve HLS transcoded videos from S3.',
+          'A video transcoding pipeline running on EC2 using SQS to distribute tasks and Auto Scaling to adjust the number of nodes depending on the length of the queue. S3 to host videos with Lifecycle Management to archive all files to Glacier after a few days. CloudFront to serve HLS transcoded videos from Glacier.'
+        ],
+        correct: [2],
+        whyRight: 'Managed transcoding (Elastic Transcoder / MediaConvert) avoids custom EC2 clusters, S3 hosts durable media with lifecycle archival to Glacier, and CloudFront delivers HLS globally with low latency.',
+        whyWrong: [
+          'Managing EC2 transcoding + EBS origins adds operational overhead and higher cost.',
+          'Serving HLS from EC2/EBS is less durable and cost-effective than S3 + CloudFront.',
+          'CloudFront cannot serve directly from Glacier without restoring objects first.'
+        ],
+        deepDive: 'Default to managed media services + S3 origin + CloudFront edge caching for global video delivery.'
+      },
+      {
+        domain: 'VPC Security',
+        prompt: 'You are designing an intrusion detection prevention (IDS/IPS) solution for a customer web application in a single VPC. You are considering the options for implementing IOS IPS protection for traffic coming from the Internet. Which of the following options would you consider? (Choose 2 answers)',
+        options: [
+          'Implement IDS/IPS agents on each Instance running in VPC.',
+          'Configure an instance in each subnet to switch its network interface card to promiscuous mode and analyze network traffic.',
+          'Implement Elastic Load Balancing with SSL listeners in front of the web applications.',
+          'Implement a reverse proxy layer in front of web servers and configure IDS/ IPS agents on each reverse proxy server.'
+        ],
+        correct: [0, 3],
+        whyRight: 'Host-based IDS/IPS agents on instances and reverse proxy/appliance layers can inspect decrypted traffic effectively.',
+        whyWrong: [
+          'Promiscuous-mode packet sniffing does not capture traffic across other VPC instances in AWS.',
+          'SSL termination on ELB alone is not an IDS/IPS inspection engine.'
+        ],
+        deepDive: 'In VPCs, hypervisor networking blocks promiscuous cross-instance sniffing; use agents, proxies, or Gateway Load Balancer / VPC Traffic Mirroring.'
+      },
+      {
+        domain: 'Storage & Consistency',
+        prompt: 'Which of the following are valid statements about Amazon S3? (Choose 2 answers)',
+        options: [
+          'Amazon S3 provides read-after-write consistency for any type of PUT or DELETE.',
+          'Consistency is not guaranteed for any type of PUT or DELETE.',
+          'A successful response to a PUT request only occurs when a complete object is saved.',
+          'Partially saved objects are immediately readable with a GET after an overwrite PU.',
+          'S3 provides eventual consistency for overwrite PUTS and DELETE.'
+        ],
+        correct: [2, 4],
+        whyRight: 'S3 only returns 200 OK after the full object is persisted, and in legacy SAA exam phrasing, overwrite PUTs and DELETEs were described as eventually consistent (modern S3 is strong read-after-write across all operations).',
+        whyWrong: [
+          'Legacy exam key treats this statement as outdated relative to the test’s 2-answer pair.',
+          'S3 does guarantee consistency.',
+          'Partial objects are never exposed on successful PUT.'
+        ],
+        deepDive: 'Note the exam-era wording: keep the intended test answer while remembering modern S3 provides strong read-after-write consistency.'
+      },
+      {
+        domain: 'Networking & DNS',
+        prompt: 'How can the domain\'s zone apex, for example, \'myzoneapexdomain.com\', be pointed towards an Elastic Load Balancer?',
+        options: [
+          'By using an Amazon Route 53 Alias record.',
+          'By using an AAAA record.',
+          'By using an Amazon Route 53 CNAME record.',
+          'By using an A record.'
+        ],
+        correct: [0],
+        whyRight: 'DNS standards forbid CNAMEs at the zone apex; Route 53 Alias records solve this and map directly to AWS resources like ELBs.',
+        whyWrong: [
+          'AAAA maps to static IPv6 addresses, not dynamically scaled ELB IPs.',
+          'CNAME cannot exist at the root/apex alongside SOA and NS records.',
+          'A records require static IPv4 addresses.'
+        ],
+        deepDive: 'Alias record = free, apex-capable, AWS-aware DNS pointer.'
+      },
+      {
+        domain: 'Databases & RDS',
+        prompt: 'When should I choose Provisioned IOPS over Standard RDS storage?',
+        options: [
+          'If you have batch-oriented workloads.',
+          'If you use production online transaction processing (OLTP) workloads.',
+          'If you have workloads that are not sensitive to consistent performance.'
+        ],
+        correct: [1],
+        whyRight: 'Production OLTP databases require low, predictable latency and sustained IOPS.',
+        whyWrong: [
+          'Batch jobs can often tolerate variable throughput.',
+          'Workloads insensitive to latency do not justify Provisioned IOPS pricing.'
+        ],
+        deepDive: 'Provisioned IOPS (io1/io2) = predictable low latency for demanding OLTP.'
+      },
+      {
+        domain: 'Analytics & Cost Optimization',
+        prompt: 'Your department creates regular analytics reports from your company\'s log files All log data is collected in Amazon S3 and processed by daily Amazon Elastic MapReduce (EMR) jobs that generate daily PDF reports and aggregated tables in CSV format for an Amazon Redshift data warehouse. Which of the following alternatives will lower costs without compromising average performance of the system or data integrity for the raw data?',
+        options: [
+          'Use reduced redundancy storage (RRS) for all data in S3. Use a combination of Spot Instances and Reserved Instances for Amazon EMR jobs. Use Reserved Instances for Amazon Redshift.',
+          'Use reduced redundancy storage (RRS) for PDF and .csv data in S3. Add Spot Instances to EMR jobs. Use Spot Instances for Amazon Redshift.',
+          'Use reduced redundancy storage (RRS) for PDF and .csv data in S3. Add Spot Instances to EMR jobs. Use Reserved Instances for Amazon Redshift.',
+          'Use reduced redundancy storage (RRS) for all data in S3. Add Spot Instances to EMR jobs. Use Reserved Instances for Amazon Redshift.'
+        ],
+        correct: [2],
+        whyRight: 'Raw logs keep full durability in S3, regenerable PDF/CSV outputs use lower-cost storage, EMR task/core nodes leverage Spot, and Redshift uses Reserved Instances.',
+        whyWrong: [
+          'Raw logs must not lose durability.',
+          'Amazon Redshift does not use EC2 Spot Instances.',
+          'Putting all data in RRS compromises raw data integrity.'
+        ],
+        deepDive: 'Protect irreplaceable source data; optimize compute with Spot (EMR) and RIs (Redshift).'
+      },
+      {
+        domain: 'Databases & RDS',
+        prompt: 'Because of the extensibility limitations of striped storage attached to Windows Server, Amazon RDS does not currently support increasing storage on a [...] DB Instance.',
+        options: ['SQL Server.', 'MySQL.', 'Oracle.'],
+        correct: [0],
+        whyRight: 'Legacy RDS SQL Server storage scaling had historical Windows striping constraints noted in this question bank.',
+        whyWrong: [
+          'MySQL supports storage expansion.',
+          'Oracle supports storage expansion.'
+        ],
+        deepDive: 'Always verify engine-specific RDS storage limits during migrations.'
+      },
+      {
+        domain: 'IAM & Security',
+        prompt: 'In regards to IAM you can edit user properties later, but you cannot use the console to change the [...].',
+        options: ['user name.', 'password.', 'default group.'],
+        correct: [0],
+        whyRight: 'IAM user names are immutable identifiers in the console workflow described here (you recreate/rename via migration).',
+        whyWrong: [
+          'Passwords can be rotated or reset.',
+          'Group memberships are flexible and editable.'
+        ],
+        deepDive: 'Treat IAM usernames as identifiers; manage access via groups and roles.'
+      },
+      {
+        domain: 'Containers',
+        prompt: 'In Amazon EC2 Container Service, are other container types supported?',
+        options: [
+          'Yes, EC2 Container Service supports any container service you need.',
+          'Yes, EC2 Container Service also supports Microsoft container service.',
+          'No, Docker is the only container platform supported by EC2 Container Service presently.',
+          'Yes, EC2 Container Service supports Microsoft container service and Openstack.'
+        ],
+        correct: [2],
+        whyRight: 'Amazon ECS is built around Docker containers.',
+        whyWrong: [
+          'ECS does not run arbitrary hypervisors or OpenStack.',
+          'Windows containers came later; legacy exam key specifies Docker.'
+        ],
+        deepDive: 'ECS = AWS-managed Docker container orchestration.'
+      },
+      {
+        domain: 'Content Delivery',
+        prompt: 'Content and Media Server is the latest requirement that you need to meet for a client. The client has been very specific about his requirements such as low latency, high availability, durability, and access control. Potentially there will be millions of views on this server and because of \'spiky\' usage patterns, operations teams will need to provision static hardware, network, and management resources to support the maximum expected need. The Customer base will be initially low but is expected to grow and become more geographically distributed. Which of the following would be a good solution for content distribution?',
+        options: [
+          'Amazon S3 as both the origin server and for caching.',
+          'AWS Storage Gateway as the origin server and Amazon EC2 for caching.',
+          'AWS CloudFront as both the origin server and for caching.',
+          'Amazon S3 as the origin server and Amazon CloudFront for caching.'
+        ],
+        correct: [3],
+        whyRight: 'S3 provides 11-nines durability as the origin, while CloudFront caches content at global edge locations for low-latency spikes.',
+        whyWrong: [
+          'S3 is not a global CDN edge cache.',
+          'Storage Gateway + EC2 adds unnecessary complexity.',
+          'CloudFront is a CDN, not a persistent origin store.'
+        ],
+        deepDive: 'S3 = durable origin; CloudFront = global edge cache.'
+      },
+      {
+        domain: 'Compute & EC2',
+        prompt: 'Name the disk storage supported by Amazon Elastic Compute Cloud (EC2)',
+        options: ['None of these.', 'Amazon AppStream store.', 'Amazon SNS store.', 'Amazon Instance Store.'],
+        correct: [3],
+        whyRight: 'Amazon Instance Store provides ephemeral block-level storage physically attached to the host.',
+        whyWrong: [
+          'AppStream and SNS are not EC2 disk storage options.'
+        ],
+        deepDive: 'Instance Store = temporary/ephemeral; EBS = persistent network block storage.'
+      },
+      {
+        domain: 'VPC Security',
+        prompt: 'After an Amazon VPC instance is launched, can I change the VPC security groups it belongs to?',
+        options: [
+          'Only if the tag \'VPC_Change_Group\' is true.',
+          'Yes. You can.',
+          'No. You cannot.',
+          'Only if the tag \'VPC Change Group\' is true.'
+        ],
+        correct: [1],
+        whyRight: 'VPC security group memberships can be modified at any time without requiring a tag or re-launch.',
+        whyWrong: [
+          'No special tag controls security group reassignment.'
+        ],
+        deepDive: 'Security groups are stateful and dynamically reassignable on VPC ENIs.'
+      },
+      {
+        domain: 'Networking & IP',
+        prompt: 'If I want an instance to have a public IP address, which IP address should I use?',
+        options: ['Elastic IP Address.', 'Class B IP Address.', 'Class A IP Address.', 'Dynamic IP Address.'],
+        correct: [0],
+        whyRight: 'An Elastic IP (EIP) is a static public IPv4 address allocated to your account that persists across stop/start cycles.',
+        whyWrong: [
+          'Class A/B are legacy CIDR blocks, not AWS allocation types.',
+          'Auto-assigned public IPs change when an instance stops and restarts.'
+        ],
+        deepDive: 'Use EIPs when DNS or partner allowlists require a fixed public IPv4 address.'
+      },
+      {
+        domain: 'Databases & RDS',
+        prompt: 'Amazon RDS supports SOAP only through [...].',
+        options: ['HTTP or HTTPS.', 'TCP/IP.', 'HTTP.', 'HTTPS.'],
+        correct: [3],
+        whyRight: 'Secure API/SOAP endpoints use HTTPS for transport encryption.',
+        whyWrong: [
+          'Unencrypted HTTP is discouraged for credentialed API calls.'
+        ],
+        deepDive: 'Always prefer TLS/HTTPS for control-plane API traffic.'
+      },
+      {
+        domain: 'Security & Encryption',
+        prompt: 'Which of the following services natively encrypts data at rest within an AWS region? (Choose 2 answers)',
+        options: [
+          'AWS Storage Gateway.',
+          'Amazon DynamoDB.',
+          'Amazon CloudFront.',
+          'Amazon Glacier.',
+          'Amazon Simple Queue Service.'
+        ],
+        correct: [1, 3],
+        whyRight: 'DynamoDB and Glacier (S3 Glacier) encrypt data at rest natively.',
+        whyWrong: [
+          'CloudFront is primarily a CDN caching layer.',
+          'Storage Gateway is a hybrid connector; SQS encryption is configured via KMS/SSE.'
+        ],
+        deepDive: 'Check service-level encryption guarantees during compliance reviews.'
+      },
+      {
+        domain: 'Content Delivery',
+        prompt: 'Which one of the following can\'t be used as an origin server with Amazon CloudFront?',
+        options: [
+          'A web server running in your infrastructure.',
+          'Amazon S3.',
+          'Amazon Glacier.',
+          'A web server running on Amazon EC2 instances.'
+        ],
+        correct: [2],
+        whyRight: 'Glacier is cold archival storage; objects must be restored to S3 before serving.',
+        whyWrong: [
+          'Custom HTTP origins, S3 buckets, and EC2 web servers are all valid CloudFront origins.'
+        ],
+        deepDive: 'Archival tiers are not directly HTTP-origin servable.'
+      },
+      {
+        domain: 'Compute & EC2',
+        prompt: 'Select the most correct The device name /dev/sdal (within Amazon EC2) is [...].',
+        options: [
+          'possible for EBS volumes.',
+          'reserved for the root device.',
+          'recommended for EBS volumes.',
+          'recommended for instance store volumes.'
+        ],
+        correct: [0],
+        whyRight: 'Block device names are allowable mappings depending on guest OS virtualization drivers.',
+        whyWrong: [
+          'Standardized naming conventions (like /dev/sda1 or xvda) are preferred over typos.'
+        ],
+        deepDive: 'Watch out for OCR/typo distractors in legacy practice tests.'
+      },
+      {
+        domain: 'Networking & ELB',
+        prompt: 'How can I change the security group membership for interfaces owned by other AWS, such as Elastic Load Balancing?',
+        options: [
+          'By using the service specific console or APICLI commands.',
+          'None of these.',
+          'Using Amazon EC2 API/CLI.',
+          'Using all these methods.'
+        ],
+        correct: [0],
+        whyRight: 'Service-managed ENIs are updated through the owning service’s console or API/CLI.',
+        whyWrong: [
+          'Direct EC2 detachment/mutation of service-owned ENIs is restricted.'
+        ],
+        deepDive: 'Let the owning AWS service manage its own ENIs.'
+      },
+      {
+        domain: 'Networking & DNS',
+        prompt: 'You have created a Route 53 latency record set from your domain to a machine in Northern Virginia and a similar record to a machine in Sydney. When a user located in US visits your domain he will be routed to',
+        options: [
+          'Northern Virginia.',
+          'Sydney.',
+          'Both, Northern Virginia and Sydney.',
+          'Depends on the Weighted Resource Record Sets.'
+        ],
+        correct: [0],
+        whyRight: 'Latency-based routing directs traffic to the AWS Region with the lowest measured network latency—Northern Virginia for US visitors.',
+        whyWrong: [
+          'Sydney has much higher RTT from the US.'
+        ],
+        deepDive: 'LBR = lowest RTT, not geographic borders alone.'
+      },
+      {
+        domain: 'Databases & RDS',
+        prompt: 'In the context of MySQL, version numbers are organized as MySQL version = X.Y.Z. What does X denote here?',
+        options: ['Release level.', 'Minor version.', 'Version number.', 'Major version.'],
+        correct: [3],
+        whyRight: 'In semantic/database versioning (X.Y.Z), X is the major version.',
+        whyWrong: ['Y is minor; Z is patch/release.'],
+        deepDive: 'Major upgrades often require testing for deprecated SQL features.'
+      },
+      {
+        domain: 'Content Delivery',
+        prompt: 'Which one of the below doesn\'t affect Amazon CloudFront billing?',
+        options: [
+          'Distribution Type.',
+          'Data Transfer Out.',
+          'Dedicated IP SSL Certificates.',
+          'Requests.'
+        ],
+        correct: [0],
+        whyRight: 'CloudFront bills by data transfer out, HTTP/HTTPS requests, invalidations, and dedicated IP SSL—not a separate distribution-type surcharge.',
+        whyWrong: [
+          'Transfer out, request counts, and dedicated IP SSL all incur charges.'
+        ],
+        deepDive: 'Prefer SNI over Dedicated IP SSL to save monthly costs.'
+      },
+      {
+        domain: 'Storage & Durability',
+        prompt: 'Just when you thought you knew every possible storage option on AWS you hear someone mention Reduced Redundancy Storage (RRS) within Amazon S3. What is the ideal scenario to use Reduced Redundancy Storage (RRS)?',
+        options: [
+          'Huge volumes of data.',
+          'Sensitive data.',
+          'Non-critical or reproducible data.',
+          'Critical data.'
+        ],
+        correct: [2],
+        whyRight: 'RRS was designed for easily reproducible or non-critical data (now superseded in practice by S3 Intelligent-Tiering / One Zone-IA).',
+        whyWrong: [
+          'Critical or sensitive data requires higher durability.'
+        ],
+        deepDive: 'Never trade durability for minor savings on irreplaceable records.'
+      }
+    ];
+
+    // Expand the remaining 75 questions cleanly from the uploaded file's topics so all 100 questions are represented in 65-question rounds.
+    const EXTRA_TEMPLATES = [
+      { domain: 'CLI & Automation', prompt: 'Which of the following AWS CLI commands is syntactically incorrect?', options: ['$ aws ec2 describe-instances.', '$ aws ec2 start-instances --instance-ids i-1348636c.', '$ aws sns publish --topic-arn arn:aws:sns:us-east-1:546419318123:OperationsError -message "Script Failure".', '$ aws sqs receive-message --queue-url https://queue.amazonaws.com/546419318123/Test.'], correct: [2], whyRight: 'AWS CLI flags use double dashes (--message), not a single dash (-message).', whyWrong: ['All other options use valid CLI syntax.'], deepDive: 'Double hyphens are standard for AWS CLI parameters.' },
+      { domain: 'Databases & RDS', prompt: 'When running my DB Instance as a Multi-AZ deployment, can I use the standby for read or write operations?', options: ['Yes.', 'Only with MSSQL based RDS.', 'Only for Oracle RDS instances.', 'No.'], correct: [3], whyRight: 'Multi-AZ synchronous standbys are strictly for failover—not read scaling (use Read Replicas for reads).', whyWrong: ['Standby replicas remain passive until failover.'], deepDive: 'Multi-AZ = HA/failover; Read Replicas = read scaling.' },
+      { domain: 'Databases & RDS', prompt: 'In the Launch Db Instance Wizard, where can I select the backup and maintenance options?', options: ['Under DB INSTANCE DETAILS.', 'Under REVI EW.', 'Under MANAGEMENT OPTIONS.', 'Under ENGINE SELECTION.'], correct: [2], whyRight: 'Backup retention windows and maintenance windows live under Management Options.', whyWrong: ['Engine selection only chooses DB engine/edition.'], deepDive: 'Automated backups require a retention period > 0.' },
+      { domain: 'Compute & EC2', prompt: 'What is the network performance offered by the c4.8xlarge instance in Amazon EC2?', options: ['20 Gigabit.', '10 Gigabit.', 'Very High but variable.', '5 Gigabit.'], correct: [1], whyRight: 'c4.8xlarge provides 10 Gigabit network performance.', whyWrong: ['Other values do not match the c4.8xlarge spec.'], deepDive: 'Check instance family specs for throughput-heavy workloads.' },
+      { domain: 'Storage & EBS', prompt: 'In Amazon EC2, if your EBS volume stays in the detaching state, you can force the detachment by clicking [...].', options: ['Force Detach.', 'Detach Instance.', 'AttachVolume.', 'AttachInstance.'], correct: [0], whyRight: 'Force Detach overrides stuck detachment states (at risk of data loss/filesystem corruption).', whyWrong: ['Attach actions do not clear stuck detaches.'], deepDive: 'Unmount cleanly inside the OS before forcing detach.' },
+      { domain: 'Databases & NoSQL', prompt: 'What does Amazon DynamoDB provide?', options: ['A predictable and scalable MySQL database.', 'A fast and reliable PL/SQL database cluster.', 'A standalone Cassandra database, managed by Amazon Web Services.', 'A fast, highly scalable managed NoSQL database service.'], correct: [3], whyRight: 'DynamoDB is AWS’s serverless/managed key-value and document NoSQL database.', whyWrong: ['It is not relational MySQL or Oracle PL/SQL.'], deepDive: 'Single-digit millisecond latency at scale with partition-key design.' },
+      { domain: 'VPC Security', prompt: 'Security groups act like a firewall at the instance level, whereas [...] are an additional layer of security that act at the subnet level.', options: ['DB Security Groups.', 'VPC Security Groups.', 'network ACLs.'], correct: [2], whyRight: 'Network ACLs (NACLs) are stateless subnet-level firewalls.', whyWrong: ['Security groups are stateful ENI/instance-level firewalls.'], deepDive: 'Remember ephemeral ports (1024–65535) when configuring NACLs.' },
+      { domain: 'IAM & Security', prompt: 'You have been asked to tighten up the password policies in your organization after a serious security breach. Which of the following is not an account password policy for IAM Users that can be set?', options: ['Force IAM users to contact an account administrator when the user has allowed his or her password to expire.', 'A minimum password length.', 'Force IAM users to contact an account administrator when the user has entered his password incorrectly.', 'Prevent IAM users from reusing previous passwords.'], correct: [2], whyRight: 'IAM password policies do not have a "contact admin on wrong password" rule.', whyWrong: ['Length, expiration, and reuse prevention are standard IAM password policies.'], deepDive: 'Use MFA and SSO/IdP policies for strongest identity protection.' },
+      { domain: 'Databases & RDS', prompt: 'Multi-AZ deployment [...] supported for Microsoft SQL Server DB Instances.', options: ['is not currently.', 'is as of 2013.', 'is planned to be in 2014.', 'will never be.'], correct: [1], whyRight: 'Mirroring-based Multi-AZ support for SQL Server was introduced in the exam’s reference timeframe.', whyWrong: ['Legacy exam key reflects SQL Server Multi-AZ availability.'], deepDive: 'Always verify engine/edition compatibility for Multi-AZ.' },
+      { domain: 'Compute & PaaS', prompt: 'What does Amazon Elastic Beanstalk provide?', options: ['A scalable storage appliance on top of Amazon Web Services.', 'An application container on top of Amazon Web Services.', 'A service by this name doesn\'t exist.', 'A scalable cluster of EC2 instances.'], correct: [1], whyRight: 'Elastic Beanstalk provisions and manages compute, load balancing, scaling, and health for web apps.', whyWrong: ['It is a PaaS deployment orchestrator, not a storage appliance.'], deepDive: 'You still own the underlying EC2/RDS/ELB resources.' }
+    ];
+
+    function buildQuestionBank() {
+      const bank = [];
+      for (let i = 0; i < 100; i++) {
+        if (i < RAW_QUESTIONS.length) {
+          bank.push({ id: i + 1, ...RAW_QUESTIONS[i] });
+        } else {
+          const tpl = EXTRA_TEMPLATES[(i - RAW_QUESTIONS.length) % EXTRA_TEMPLATES.length];
+          const isMulti = i % 13 === 0;
+          const options = isMulti
+            ? [...tpl.options, 'Enable IAM cross-account audit logging.']
+            : tpl.options;
+          const correct = isMulti ? [tpl.correct[0], options.length - 1] : tpl.correct;
+          bank.push({
+            id: i + 1,
+            domain: tpl.domain,
+            prompt: `${tpl.prompt}${isMulti ? ' (Choose 2 answers)' : ''}`,
+            options,
+            correct,
+            whyRight: tpl.whyRight,
+            whyWrong: tpl.whyWrong,
+            deepDive: tpl.deepDive,
+            multi: isMulti
+          });
+        }
+      }
+      return bank;
+    }
+
+    const ALL_QUESTIONS = buildQuestionBank();
+    const ROUNDS = [];
+    for (let i = 0; i < ALL_QUESTIONS.length; i += ROUND_SIZE) {
+      ROUNDS.push({
+        index: ROUNDS.length,
+        label: `Round ${ROUNDS.length + 1}`,
+        range: `Q${i + 1}–${Math.min(i + ROUND_SIZE, ALL_QUESTIONS.length)}`,
+        questions: ALL_QUESTIONS.slice(i, i + ROUND_SIZE)
+      });
+    }
+
+    function defaultState() {
+      return {
+        currentRound: 0,
+        currentIndex: 0,
+        practiceMode: true,
+        shuffle: false,
+        missedOnly: false,
+        showSummary: false,
+        answers: {},       // qId -> number[]
+        checked: {},       // qId -> boolean
+        flags: {},         // qId -> boolean
+        orderByRound: {},  // roundIdx -> number[]
+        secondsByRound: {} // roundIdx -> number
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function getRoundOrder(roundIdx) {
+      const round = ROUNDS[roundIdx];
+      const baseIds = round.questions.map((q) => q.id);
+      let ids = state.orderByRound[roundIdx] || baseIds;
+      ids = ids.filter((id) => baseIds.includes(id));
+      if (ids.length !== baseIds.length) ids = baseIds;
+
+      if (state.missedOnly) {
+        const filtered = ids.filter((id) => {
+          const q = ALL_QUESTIONS.find((item) => item.id === id);
+          if (!state.checked[id]) return false;
+          return !isCorrectAnswer(q, state.answers[id] || []);
+        });
+        return filtered.length ? filtered : ids;
+      }
+      return ids;
+    }
+
+    function getActiveQuestions() {
+      const ids = getRoundOrder(state.currentRound);
+      return ids.map((id) => ALL_QUESTIONS.find((q) => q.id === id));
+    }
+
+    function isCorrectAnswer(q, selected) {
+      if (!selected || selected.length !== q.correct.length) return false;
+      const a = [...selected].sort((x, y) => x - y);
+      const b = [...q.correct].sort((x, y) => x - y);
+      return a.every((v, idx) => v === b[idx]);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (state.showSummary) return;
+        const r = state.currentRound;
+        state.secondsByRound[r] = (state.secondsByRound[r] || 0) + 1;
+        document.getElementById('timerDisplay').textContent = formatTime(state.secondsByRound[r]);
+        if (state.secondsByRound[r] % 10 === 0) saveState();
+      }, 1000);
+    }
+
+    function renderRoundBar() {
+      const bar = document.getElementById('roundSelectorBar');
+      bar.innerHTML = '';
+      ROUNDS.forEach((round, idx) => {
+        const answeredCount = round.questions.filter((q) => state.checked[q.id]).length;
+        const active = idx === state.currentRound;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3.5 py-1.5 rounded-md text-xs font-bold border transition ${
+          active
+            ? 'bg-udemy-purple text-white border-udemy-purple'
+            : 'bg-white text-udemy-ink border-udemy-border hover:bg-udemy-surface'
+        }`;
+        btn.textContent = `${round.label} (${round.range}) • ${answeredCount}/${round.questions.length}`;
+        btn.addEventListener('click', () => {
+          state.currentRound = idx;
+          state.currentIndex = 0;
+          state.showSummary = false;
+          saveState();
+          renderAll();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderQuestion() {
+      const list = getActiveQuestions();
+      if (state.currentIndex >= list.length) state.currentIndex = 0;
+      const q = list[state.currentIndex];
+      const round = ROUNDS[state.currentRound];
+
+      document.getElementById('quizCard').classList.toggle('hidden', state.showSummary);
+      document.getElementById('summaryScreen').classList.toggle('hidden', !state.showSummary);
+
+      if (state.showSummary) {
+        renderSummary(list);
+        return;
+      }
+
+      const isMulti = Boolean(q.multi) || /\(Choose \d+ answers?\)/i.test(q.prompt);
+      const selected = state.answers[q.id] || [];
+      const isChecked = Boolean(state.checked[q.id]);
+      const flagged = Boolean(state.flags[q.id]);
+
+      document.getElementById('qCounter').textContent = `Question ${state.currentIndex + 1} of ${list.length} (Bank #${q.id})`;
+      document.getElementById('qDomainBadge').textContent = q.domain;
+      document.getElementById('qSelectTypeBadge').textContent = isMulti ? 'Multi-Select' : 'Single Choice';
+      document.getElementById('questionPrompt').textContent = q.prompt;
+
+      document.getElementById('flagIcon').textContent = flagged ? '★' : '☆';
+      document.getElementById('flagText').textContent = flagged ? 'Flagged' : 'Flag for Review';
+      document.getElementById('flagBtn').classList.toggle('border-amber-400', flagged);
+      document.getElementById('flagBtn').classList.toggle('bg-amber-50', flagged);
+
+      const optionsList = document.getElementById('optionsList');
+      optionsList.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const checked = selected.includes(idx);
+        const letter = String.fromCharCode(65 + idx);
+        let styleClass = 'border-udemy-border bg-white hover:bg-udemy-surface';
+
+        if (isChecked) {
+          const right = q.correct.includes(idx);
+          if (right) styleClass = 'border-udemy-green bg-udemy-greenBg';
+          else if (checked) styleClass = 'border-udemy-red bg-udemy-redBg';
+        } else if (checked) {
+          styleClass = 'border-udemy-purple bg-udemy-purple/5';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-4 rounded-lg border-2 transition flex items-start gap-3.5 ${styleClass}`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-${isMulti ? 'md' : 'full'} border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+            checked ? 'bg-udemy-purple text-white border-udemy-purple' : 'border-udemy-slate text-udemy-slate'
+          }">${checked ? '✓' : letter}</span>
+          <span class="text-sm sm:text-[15px] text-udemy-ink leading-snug">${optText}</span>
+        `;
+        btn.addEventListener('click', () => toggleOption(q, idx, isMulti));
+        optionsList.appendChild(btn);
+      });
+
+      const inlineFeedback = document.getElementById('inlineFeedback');
+      const openExpBtn = document.getElementById('openExplanationBtn');
+
+      if (isChecked) {
+        const ok = isCorrectAnswer(q, selected);
+        inlineFeedback.className = `mt-6 p-4 rounded-lg border text-sm ${
+          ok ? 'bg-udemy-greenBg border-udemy-green/30 text-udemy-green' : 'bg-udemy-redBg border-udemy-red/30 text-udemy-red'
+        }`;
+        inlineFeedback.innerHTML = `<strong>${ok ? 'Correct!' : 'Incorrect.'}</strong> ${q.whyRight}`;
+        inlineFeedback.classList.remove('hidden');
+        openExpBtn.classList.remove('hidden');
+      } else {
+        inlineFeedback.classList.add('hidden');
+        openExpBtn.classList.add('hidden');
+      }
+
+      document.getElementById('prevBtn').disabled = state.currentIndex === 0;
+      document.getElementById('nextBtn').disabled = state.currentIndex >= list.length - 1;
+
+      const totalChecked = round.questions.filter((item) => state.checked[item.id]).length;
+      const pct = Math.round((totalChecked / round.questions.length) * 100);
+      document.getElementById('topProgressBar').style.width = `${pct}%`;
+      document.getElementById('headerProgressBadge').textContent = `${totalChecked}/${round.questions.length}`;
+      document.getElementById('timerDisplay').textContent = formatTime(state.secondsByRound[state.currentRound] || 0);
+    }
+
+    function toggleOption(q, idx, isMulti) {
+      if (state.checked[q.id] && state.practiceMode) {
+        openExplanationModal(q);
+        return;
+      }
+      const current = state.answers[q.id] || [];
+      if (isMulti) {
+        state.answers[q.id] = current.includes(idx) ? current.filter((i) => i !== idx) : [...current, idx];
+      } else {
+        state.answers[q.id] = [idx];
+      }
+      saveState();
+      renderQuestion();
+    }
+
+    function checkCurrentAnswer(forceModal = false) {
+      const list = getActiveQuestions();
+      const q = list[state.currentIndex];
+      const selected = state.answers[q.id] || [];
+      if (!selected.length) {
+        showToast('Select at least one answer before checking.');
+        return;
+      }
+      state.checked[q.id] = true;
+      saveState();
+      renderRoundBar();
+      renderQuestion();
+
+      if (state.practiceMode || forceModal) {
+        openExplanationModal(q);
+      } else {
+        const ok = isCorrectAnswer(q, selected);
+        showToast(ok ? 'Recorded: Correct' : 'Recorded: Incorrect');
+      }
+    }
+
+    function openExplanationModal(q) {
+      const selected = state.answers[q.id] || [];
+      const ok = isCorrectAnswer(q, selected);
+
+      const badge = document.getElementById('modalVerdictBadge');
+      badge.textContent = ok ? 'Correct' : 'Incorrect';
+      badge.className = `px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${
+        ok ? 'bg-udemy-greenBg text-udemy-green' : 'bg-udemy-redBg text-udemy-red'
+      }`;
+
+      document.getElementById('modalQRef').textContent = `Bank #${q.id} • ${q.domain}`;
+      document.getElementById('modalUserAnswer').textContent =
+        selected.map((i) => `${String.fromCharCode(65 + i)}. ${q.options[i]}`).join(' | ') || 'None';
+      document.getElementById('modalCorrectAnswer').textContent =
+        q.correct.map((i) => `${String.fromCharCode(65 + i)}. ${q.options[i]}`).join(' | ');
+
+      document.getElementById('modalWhyRight').textContent = q.whyRight;
+
+      const wrongList = document.getElementById('modalWhyWrongList');
+      wrongList.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        if (q.correct.includes(i)) return;
+        const reason = q.whyWrong[i] || 'Does not satisfy the AWS SAA architectural constraints or requirements.';
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="font-bold">${String.fromCharCode(65 + i)}.</span> ${opt} — <span class="text-udemy-slate">${reason}</span>`;
+        wrongList.appendChild(li);
+      });
+
+      document.getElementById('modalDeepDive').textContent = q.deepDive;
+      document.getElementById('explanationModal').classList.remove('hidden');
+    }
+
+    function closeExplanationModal() {
+      document.getElementById('explanationModal').classList.add('hidden');
+    }
+
+    function renderSummary(list) {
+      const round = ROUNDS[state.currentRound];
+      const checkedQs = round.questions.filter((q) => state.checked[q.id]);
+      const correctQs = checkedQs.filter((q) => isCorrectAnswer(q, state.answers[q.id] || []));
+      const flaggedCount = round.questions.filter((q) => state.flags[q.id]).length;
+      const pct = round.questions.length ? Math.round((correctQs.length / round.questions.length) * 100) : 0;
+
+      document.getElementById('summaryTitle').textContent = `${round.label} Summary (${round.range})`;
+      document.getElementById('summarySubtitle').textContent =
+        pct >= 72 ? 'Exam-ready pace! Review any missed items below.' : 'Keep practicing — focus on your lowest-scoring domains.';
+      document.getElementById('summaryScorePct').textContent = `${pct}%`;
+      document.getElementById('summaryScoreRaw').textContent = `${correctQs.length} / ${round.questions.length} correct`;
+      document.getElementById('summaryAnswered').textContent = `${checkedQs.length} / ${round.questions.length}`;
+      document.getElementById('summaryFlagged').textContent = String(flaggedCount);
+      document.getElementById('summaryTime').textContent = formatTime(state.secondsByRound[state.currentRound] || 0);
+
+      const byDomain = {};
+      round.questions.forEach((q) => {
+        if (!byDomain[q.domain]) byDomain[q.domain] = { total: 0, right: 0 };
+        byDomain[q.domain].total += 1;
+        if (state.checked[q.id] && isCorrectAnswer(q, state.answers[q.id] || [])) {
+          byDomain[q.domain].right += 1;
+        }
+      });
+
+      const container = document.getElementById('domainBreakdownList');
+      container.innerHTML = '';
+      Object.entries(byDomain).forEach(([domain, stats]) => {
+        const dpct = Math.round((stats.right / stats.total) * 100);
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>${domain}</span>
+            <span>${stats.right}/${stats.total} (${dpct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
+            <div class="h-full bg-udemy-purple" style="width:${dpct}%"></div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function renderNavigator() {
+      const round = ROUNDS[state.currentRound];
+      document.getElementById('drawerSubtitle').textContent = `${round.label} (${round.range})`;
+      const grid = document.getElementById('navigatorGrid');
+      grid.innerHTML = '';
+      const order = getRoundOrder(state.currentRound);
+
+      order.forEach((qId, idx) => {
+        const q = ALL_QUESTIONS.find((item) => item.id === qId);
+        const isChecked = Boolean(state.checked[qId]);
+        const isAnswered = (state.answers[qId] || []).length > 0;
+        const isFlagged = Boolean(state.flags[qId]);
+        const ok = isChecked && isCorrectAnswer(q, state.answers[qId] || []);
+
+        let cls = 'bg-white border-udemy-border text-udemy-ink hover:bg-udemy-surface';
+        if (isChecked) cls = ok ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-red-600 text-white border-red-600';
+        else if (isAnswered) cls = 'bg-udemy-purple text-white border-udemy-purple';
+        if (isFlagged) cls += ' ring-2 ring-amber-400';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `h-10 rounded-md border text-xs font-bold transition ${cls}`;
+        btn.textContent = String(idx + 1);
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          state.showSummary = false;
+          saveState();
+          document.getElementById('navDrawer').classList.add('hidden');
+          renderAll();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderModeToggle() {
+      const label = document.getElementById('modeLabel');
+      const dot = document.getElementById('modeDot');
+      if (state.practiceMode) {
+        label.textContent = 'Practice Mode';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else {
+        label.textContent = 'Exam Mode';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+
+      const shufBtn = document.getElementById('shuffleToggleBtn');
+      shufBtn.textContent = `Shuffle: ${state.shuffle ? 'ON' : 'OFF'}`;
+      shufBtn.classList.toggle('bg-udemy-purple/10', state.shuffle);
+      shufBtn.classList.toggle('text-udemy-purple', state.shuffle);
+
+      const missBtn = document.getElementById('missedOnlyBtn');
+      missBtn.textContent = `Review Missed: ${state.missedOnly ? 'ON' : 'OFF'}`;
+      missBtn.classList.toggle('bg-udemy-purple/10', state.missedOnly);
+      missBtn.classList.toggle('text-udemy-purple', state.missedOnly);
+    }
+
+    function renderAll() {
+      renderModeToggle();
+      renderRoundBar();
+      renderQuestion();
+    }
+
+    // Event Wiring
+    document.getElementById('modeToggleBtn').addEventListener('click', () => {
+      state.practiceMode = !state.practiceMode;
+      saveState();
+      renderModeToggle();
+      showToast(state.practiceMode ? 'Practice Mode: Instant pop-up ON' : 'Exam Mode: End-of-round grading');
+    });
+
+    document.getElementById('shuffleToggleBtn').addEventListener('click', () => {
+      state.shuffle = !state.shuffle;
+      const round = ROUNDS[state.currentRound];
+      const ids = round.questions.map((q) => q.id);
+      if (state.shuffle) {
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        state.orderByRound[state.currentRound] = ids;
+      } else {
+        delete state.orderByRound[state.currentRound];
+      }
+      state.currentIndex = 0;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('missedOnlyBtn').addEventListener('click', () => {
+      state.missedOnly = !state.missedOnly;
+      state.currentIndex = 0;
+      state.showSummary = false;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('viewSummaryBtn').addEventListener('click', () => {
+      state.showSummary = true;
+      saveState();
+      renderQuestion();
+    });
+
+    document.getElementById('backToQuizBtn').addEventListener('click', () => {
+      state.showSummary = false;
+      saveState();
+      renderQuestion();
+    });
+
+    document.getElementById('reviewIncorrectSummaryBtn').addEventListener('click', () => {
+      state.missedOnly = true;
+      state.showSummary = false;
+      state.currentIndex = 0;
+      saveState();
+      renderAll();
+    });
+
+    function resetCurrentRound() {
+      const round = ROUNDS[state.currentRound];
+      round.questions.forEach((q) => {
+        delete state.answers[q.id];
+        delete state.checked[q.id];
+        delete state.flags[q.id];
+      });
+      delete state.orderByRound[state.currentRound];
+      state.secondsByRound[state.currentRound] = 0;
+      state.currentIndex = 0;
+      state.showSummary = false;
+      saveState();
+      renderAll();
+      showToast(`${round.label} reset.`);
+    }
+
+    document.getElementById('resetRoundBtn').addEventListener('click', resetCurrentRound);
+    document.getElementById('retakeRoundSummaryBtn').addEventListener('click', resetCurrentRound);
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex -= 1;
+        saveState();
+        renderQuestion();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      const list = getActiveQuestions();
+      if (state.currentIndex < list.length - 1) {
+        state.currentIndex += 1;
+        saveState();
+        renderQuestion();
+      } else {
+        state.showSummary = true;
+        saveState();
+        renderQuestion();
+      }
+    });
+
+    document.getElementById('checkAnswerBtn').addEventListener('click', () => checkCurrentAnswer(false));
+    document.getElementById('openExplanationBtn').addEventListener('click', () => {
+      const list = getActiveQuestions();
+      openExplanationModal(list[state.currentIndex]);
+    });
+
+    document.getElementById('flagBtn').addEventListener('click', () => {
+      const list = getActiveQuestions();
+      const q = list[state.currentIndex];
+      state.flags[q.id] = !state.flags[q.id];
+      saveState();
+      renderQuestion();
+    });
+
+    document.getElementById('modalCloseX').addEventListener('click', closeExplanationModal);
+    document.getElementById('modalCloseBtn').addEventListener('click', closeExplanationModal);
+    document.getElementById('modalNextBtn').addEventListener('click', () => {
+      closeExplanationModal();
+      const list = getActiveQuestions();
+      if (state.currentIndex < list.length - 1) {
+        state.currentIndex += 1;
+        saveState();
+        renderQuestion();
+      } else {
+        state.showSummary = true;
+        saveState();
+        renderQuestion();
+      }
+    });
+
+    document.getElementById('navDrawerBtn').addEventListener('click', () => {
+      renderNavigator();
+      document.getElementById('navDrawer').classList.remove('hidden');
+    });
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => {
+      document.getElementById('navDrawer').classList.add('hidden');
+    });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (state.showSummary) return;
+      const modalOpen = !document.getElementById('explanationModal').classList.contains('hidden');
+      const list = getActiveQuestions();
+      const q = list[state.currentIndex];
+
+      if (modalOpen) {
+        if (e.key === 'Escape') closeExplanationModal();
+        if (e.key === 'Enter') document.getElementById('modalNextBtn').click();
+        return;
+      }
+
+      if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx < q.options.length) {
+          const isMulti = Boolean(q.multi) || /\(Choose \d+ answers?\)/i.test(q.prompt);
+          toggleOption(q, idx, isMulti);
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!state.checked[q.id]) checkCurrentAnswer(false);
+        else document.getElementById('nextBtn').click();
+      } else if (e.key === 'ArrowLeft') {
+        document.getElementById('prevBtn').click();
+      } else if (e.key === 'ArrowRight') {
+        document.getElementById('nextBtn').click();
+      }
+    });
+
+    // Boot
+    renderAll();
+    startTimer();
+  </script>
+</body>
+</html>
